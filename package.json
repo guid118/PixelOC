@@ -1,0 +1,11 @@
+{
+  "name": "pixeloc",
+  "private": true,
+  "scripts": {
+    "test:host": "fengari tests/host/run.lua"
+  },
+  "devDependencies": {
+    "fengari-node-cli": "^0.1.0"
+  }
+}
+
