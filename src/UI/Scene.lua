@@ -64,12 +64,33 @@ local function touchListener(_, _, x, y)
         onTouch(x, y)
     end)
 end
+
+local function onScroll(x, y, direction)
+    if type(x) ~= "number" or type(y) ~= "number" or type(direction) ~= "number" then
+        return
+    end
+    for i = #_activeSceneUiElements, 1, -1 do
+        local element = _activeSceneUiElements[i]
+        if element and type(element.isCoordinateInRegion) == "function" and element:isCoordinateInRegion(x, y) then
+            if type(element.onScroll) == "function" then
+                if element:onScroll(x, y, direction) then
+                    return
+                end
+            end
+        end
+    end
+end
+
+local function scrollListener(_, _, x, y, direction)
+    onScroll(x, y, direction)
+end
 --endregion
 
 --region Main loop (Uses module-level variables)
 local function shutdown()
     print("Shutting down UI test...")
     event.ignore("touch", touchListener) -- Make sure to unregister the one we registered
+    event.ignore("scroll", scrollListener)
     for _, element in ipairs(_activeSceneUiElements) do -- Use module-level variable
         if element and type(element.unregisterListeners) == "function" then
             element:unregisterListeners()
@@ -125,6 +146,7 @@ function Scene:show()
 
     -- Register event listeners specific to this scene's lifecycle
     event.listen("touch", touchListener)
+    event.listen("scroll", scrollListener)
     local function interruptHandler()
         local TextField = package.loaded["UI.elements.control.TextField"]
         if TextField and TextField.hasFocusedField and TextField.hasFocusedField() then
@@ -158,6 +180,7 @@ function Scene:show()
 
     -- Clean up listeners specific to this scene's show() call
     event.ignore("touch", touchListener)
+    event.ignore("scroll", scrollListener)
     event.ignore("interrupted", interruptHandler)
 
 

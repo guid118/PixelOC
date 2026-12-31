@@ -395,9 +395,30 @@ local function touchListener(_, _, x, y)
     thread.create(function() onTouch(x, y) end)
 end
 
+local function onScroll(x, y, direction)
+    if type(x) ~= "number" or type(y) ~= "number" or type(direction) ~= "number" then
+        return
+    end
+    for i = #uiElements, 1, -1 do
+        local element = uiElements[i]
+        if element and type(element.isCoordinateInRegion) == "function" and element:isCoordinateInRegion(x, y) then
+            if type(element.onScroll) == "function" then
+                if element:onScroll(x, y, direction) then
+                    return
+                end
+            end
+        end
+    end
+end
+
+local function scrollListener(_, _, x, y, direction)
+    onScroll(x, y, direction)
+end
+
 local function shutdown()
     print("Shutting down UI test...")
     event.ignore("touch", touchListener)
+    event.ignore("scroll", scrollListener)
     for _, element in ipairs(uiElements) do
         if element and type(element.unregisterListeners) == "function" then
             element:unregisterListeners()
@@ -468,5 +489,6 @@ event.listen("interrupted", function()
 end)
 
 event.listen("touch", touchListener)
+event.listen("scroll", scrollListener)
 main()
 --endregion

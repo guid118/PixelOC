@@ -379,6 +379,16 @@ function ScrollBar:onClick(clickX, clickY) -- clickX, clickY relative to PARENT 
     end
 end
 
+function ScrollBar:onScroll(scrollX, scrollY, direction)
+    if not self:isCoordinateInRegion(scrollX, scrollY) then return false end
+    if type(direction) ~= "number" or direction == 0 then return false end
+    if self.maxValue <= self.minValue then return false end
+
+    local oldValue = self.currentValue
+    self:setValue(self.currentValue - direction * self:_calculateStep())
+    return self.currentValue ~= oldValue
+end
+
 function ScrollBar:unregisterListeners()
     ScrollBar.super.unregisterListeners(self)
     if self.upButton and self.upButton.unregisterListeners then self.upButton:unregisterListeners() end

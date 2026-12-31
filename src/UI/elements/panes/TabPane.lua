@@ -239,6 +239,15 @@ function TabPane:onClick(clickX, clickY)
     -- Potentially call Pane.super.onClick(self, clickX, clickY) if TabPane itself should react to clicks on its frame
 end
 
+function TabPane:onScroll(scrollX, scrollY, direction)
+    if scrollX >= self.contentAreaX and scrollX < self.contentAreaX + self.contentAreaWidth and
+            scrollY >= self.contentAreaY and scrollY < self.contentAreaY + self.contentAreaHeight then
+        local localX, localY = scrollX - self.x + 1, scrollY - self.y + 1
+        return self.contentArea:onScroll(localX, localY, direction)
+    end
+    return false
+end
+
 function TabPane:unregisterListeners()
     TabPane.super.unregisterListeners(self) -- From Region
 

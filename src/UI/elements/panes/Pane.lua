@@ -87,6 +87,27 @@ function Pane:onClick(clickX, clickY)
     return
 end
 
+function Pane:onScroll(scrollX, scrollY, direction)
+    if not self:isCoordinateInRegion(scrollX, scrollY) then
+        return false
+    end
+
+    local relativeToPaneX = scrollX - self.x + 1
+    local relativeToPaneY = scrollY - self.y + 1
+
+    for i = #self.children, 1, -1 do
+        local child = self.children[i]
+        if child and type(child.isCoordinateInRegion) == "function" and type(child.onScroll) == "function" then
+            if child:isCoordinateInRegion(relativeToPaneX, relativeToPaneY) then
+                if child:onScroll(relativeToPaneX, relativeToPaneY, direction) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
 function Pane:setNeedsRedraw(needsRedraw)
     if self.needsRedraw == needsRedraw then return end
 

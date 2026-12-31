@@ -220,6 +220,45 @@ function ScrollPane:onClick(clickX, clickY) -- clickX, clickY relative to PARENT
     -- For now, do nothing more.
 end
 
+function ScrollPane:onScroll(scrollX, scrollY, direction)
+    if not self:isCoordinateInRegion(scrollX, scrollY) then return false end
+    if type(direction) ~= "number" or direction == 0 then return false end
+
+    local localX = scrollX - self.x + 1
+    local localY = scrollY - self.y + 1
+
+    if self.scrollBar and self.scrollBar:isCoordinateInRegion(localX, localY) then
+        return self.scrollBar:onScroll(localX, localY, direction)
+    end
+
+    if self.viewportPane and self.viewportPane:isCoordinateInRegion(localX, localY) then
+        -- Give nested scrollable children priority
+        if self.viewportPane:onScroll(localX, localY, direction) then
+            return true
+        end
+
+        if self.scrollBar and self.scrollBar.maxValue > self.scrollBar.minValue then
+            local oldValue = self.scrollBar:getValue()
+            local step = self.scrollStep or self.scrollBar:_calculateStep()
+            self.scrollBar:setValue(oldValue - direction * step)
+            return self.scrollBar:getValue() ~= oldValue
+        elseif not self.scrollBar and self.contentPane then
+            local maxScroll = math.max(0, self.contentPane.height - self.viewportPane.height)
+            if maxScroll > 0 then
+                local oldValue = self.currentScrollValue or 0
+                local step = self.scrollStep or math.max(1, math.floor(maxScroll * 0.05))
+                local newValue = math.max(0, math.min(maxScroll, oldValue - direction * step))
+                if newValue ~= oldValue then
+                    self:_onScroll(newValue)
+                    return true
+                end
+            end
+        end
+    end
+
+    return false
+end
+
 function ScrollPane:unregisterListeners()
     ScrollPane.super.unregisterListeners(self) -- From Pane, handles self.children if Pane.addChild was used
     if self.scrollBar and type(self.scrollBar.unregisterListeners) == "function" then
