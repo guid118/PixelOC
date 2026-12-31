@@ -245,8 +245,14 @@ function TextField._cleanupGlobalListeners()
     end
 end
 
-function TextField:initialize(x, y, width, height, bgColor, initialText, textColor, maxLength)
+function TextField:initialize(x, y, width, height, bgColor, initialText, textColor, maxLength, placeholder, filter, validator, placeholderColor)
     TextField.super.initialize(self, x, y, width, height, bgColor, initialText or "", textColor)
+    if filter ~= nil and type(filter) ~= "function" then
+        error("TextField filter must be a function or nil")
+    end
+    if validator ~= nil and type(validator) ~= "function" then
+        error("TextField validator must be a function or nil")
+    end
 
     self.isFocused = false
     self.cursorPos = string.len(self.displayText) + 1
@@ -254,6 +260,12 @@ function TextField:initialize(x, y, width, height, bgColor, initialText, textCol
     self.viewStart = 1
     self.originalText = self.displayText
     self.maxLength = maxLength
+    self.placeholder = type(placeholder) == "string" and placeholder or ""
+    self.placeholderColor = placeholderColor or textColor
+    self.filter = filter
+    self.validator = validator
+    self.isValid = true
+    self.validationMessage = nil
 
     self.undoStack = {}
     self.redoStack = {}
@@ -268,7 +280,84 @@ function TextField:initialize(x, y, width, height, bgColor, initialText, textCol
     self._lastClickX = nil
     self._lastClickY = nil
     self._clickCount = 0
+    if self.filter then
+        local filtered = self:_filterText(self.displayText)
+        if filtered then
+            self.displayText = filtered
+            self.originalText = filtered
+        end
+    end
+    if self.maxLength and string.len(self.displayText) > self.maxLength then
+        self.displayText = string.sub(self.displayText, 1, self.maxLength)
+        self.originalText = self.displayText
+    end
+    self:_refreshValidation(self.displayText, true)
     -- self.eventListeners is initialized by Region:initialize
+end
+
+function TextField:_filterText(text)
+    text = sanitizeSingleLine(text)
+    if not self.filter then return text end
+    local ok, filtered = pcall(self.filter, text, self)
+    if not ok then
+        Logger.error("TextField filter error: " .. tostring(filtered))
+        return nil
+    end
+    if type(filtered) ~= "string" then return nil end
+    return sanitizeSingleLine(filtered)
+end
+
+function TextField:_validateText(text)
+    if not self.validator then return true, nil end
+    local ok, valid, message = pcall(self.validator, text, self)
+    if not ok then
+        Logger.error("TextField validator error: " .. tostring(valid))
+        return false, tostring(valid)
+    end
+    return not not valid, message and tostring(message) or nil
+end
+
+function TextField:_refreshValidation(text, initializing)
+    local valid, message = self:_validateText(text or "")
+    local changed = self.isValid ~= valid or self.validationMessage ~= message
+    self.isValid = valid
+    self.validationMessage = message
+    if changed and not initializing and self.onValidationChanged then
+        self.onValidationChanged(self, valid, message)
+    end
+    return valid, message
+end
+
+function TextField:validate(text)
+    return self:_validateText(text ~= nil and text or self.displayText or "")
+end
+
+function TextField:setPlaceholder(placeholder, color)
+    self.placeholder = type(placeholder) == "string" and placeholder or ""
+    if color ~= nil then self.placeholderColor = color end
+    self:setNeedsRedraw(true)
+end
+
+function TextField:setPlaceholderColor(color)
+    self.placeholderColor = color
+    self:setNeedsRedraw(true)
+end
+
+function TextField:setFilter(filter)
+    if filter ~= nil and type(filter) ~= "function" then
+        error("TextField filter must be a function or nil")
+    end
+    self.filter = filter
+    local filtered = self:_filterText(self.displayText or "")
+    if filtered then self:setText(filtered) end
+end
+
+function TextField:setValidator(validator)
+    if validator ~= nil and type(validator) ~= "function" then
+        error("TextField validator must be a function or nil")
+    end
+    self.validator = validator
+    self:_refreshValidation(self.displayText or "")
 end
 
 function TextField:getText()
@@ -284,12 +373,12 @@ function TextField:getLiveText()
 end
 
 function TextField:setText(newText, internalSet)
-    newText = newText or ""
+    newText = self:_filterText(newText or "")
+    if newText == nil then return false end
     local oldText = self.displayText
     if self.maxLength and string.len(newText) > self.maxLength then
         newText = string.sub(newText, 1, self.maxLength)
     end
-
     if oldText ~= newText or internalSet then
         Label.setText(self, newText)
         self.cursorPos = math.min(self.cursorPos, string.len(self.displayText) + 1)
@@ -301,7 +390,9 @@ function TextField:setText(newText, internalSet)
         if self.isFocused then
             self.originalText = self.displayText
         end
+        self:_refreshValidation(self.displayText)
     end
+    return true
 end
 
 --region Selection Helpers
@@ -398,6 +489,7 @@ function TextField:_applyTextChange(newText, newCursorPos, oldText)
     if oldText ~= self.displayText and self.onTextChanged then
         self.onTextChanged(self, oldText, self.displayText)
     end
+    self:_refreshValidation(self.displayText)
 end
 
 function TextField:_deleteSelection()
@@ -410,7 +502,8 @@ function TextField:_deleteSelection()
 end
 
 function TextField:_insertText(str, actionKind)
-    str = sanitizeSingleLine(str)
+    str = self:_filterText(str)
+    if str == nil then return false end
     if str == "" then return false end
 
     local text = self.displayText or ""
@@ -862,7 +955,13 @@ function TextField:draw(gpu)
     local textX = self.x
     local textY = math.floor(self.y + (self.height - 1) / 2)
 
-    gpu.setForeground(self.textColor:get())
+    local displayColor = self.textColor
+    if currentDisplay == "" and self.placeholder ~= "" and not self.isFocused then
+        visibleText = string.sub(self.placeholder, 1, self.width)
+        displayColor = self.placeholderColor or self.textColor
+    end
+    local displayForeground, displayPalette = displayColor:get()
+    gpu.setForeground(displayForeground, displayPalette)
     gpu.set(textX, textY, visibleText)
 
     if self.isFocused then
