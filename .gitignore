@@ -135,6 +135,7 @@ luac.out
 # End of https://www.toptal.com/developers/gitignore/api/intellij+all,lua
 
 # start of custom additions:
+node_modules/
 *.zip
 OC GTNH Docs/*
 UI/interface.lua
