@@ -126,6 +126,10 @@ function Scene:show()
     -- Register event listeners specific to this scene's lifecycle
     event.listen("touch", touchListener)
     local function interruptHandler()
+        local TextField = package.loaded["UI.elements.control.TextField"]
+        if TextField and TextField.hasFocusedField and TextField.hasFocusedField() then
+            return
+        end
         if not _activeSceneShouldQuit then
             print("Interrupt signal (Ctrl+C) received. Signaling quit...")
             _activeSceneShouldQuit = true

@@ -8,15 +8,13 @@ function utils.tprint (tbl, indent)
     gpu.setActiveBuffer(0)
     if not indent then indent = 0 end
     if indent >= 4 then return "" end
-    for k, v in ipairs(tbl) do
-        formatting = string.rep("  ", indent) .. k .. ": "
+    for k, v in pairs(tbl) do
+        local formatting = string.rep("  ", indent) .. tostring(k) .. ": "
         if type(v) == "table" then
             print(formatting)
             utils.tprint(v, indent+1)
-        elseif type(v) == 'boolean' then
-            print(formatting .. tostring(v))
         else
-            print(formatting .. v)
+            print(formatting .. tostring(v))
         end
     end
 end

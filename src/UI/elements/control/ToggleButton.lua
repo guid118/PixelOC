@@ -25,7 +25,7 @@ end
 
 
 function ToggleButton:onClick()
-    self.super:onClick()
+    ToggleButton.super.onClick(self)
     if (self.state) then
         self:setOnClick(self.offCallback)
         self:setText(self.offDisplayText)

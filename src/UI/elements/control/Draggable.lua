@@ -66,10 +66,10 @@ function Draggable:onClick(clickX, clickY) -- clickX, clickY are relative to the
     self.isDragging = true
     local knob = self.knob
     -- make coordinates local to self
-    local localClickX, localClickY = clickX - self.x, clickY - self.y
+    local localClickX, localClickY = clickX - self.x + 1, clickY - self.y + 1
 
-    local isClickInKnob = localClickX >= knob.x and localClickX < knob.x + knob.width - 1
-                            and localClickY >= knob.y and localClickY < knob.y + knob.height - 1
+    local isClickInKnob = localClickX >= knob.x and localClickX < knob.x + knob.width
+                            and localClickY >= knob.y and localClickY < knob.y + knob.height
 
     if not isClickInKnob then
         self.dragOffsetX = knob.width / 4
@@ -87,7 +87,7 @@ function Draggable:_onDragListener(_, _, currentX, currentY) -- currentX and cur
     if not self.isDragging then return end
     local absX, absY = self:getGlobalCoordinates()
     --Logger.debug("absolute coordinates: " .. absX .. ", " .. absY)
-    local newX, newY = currentX - absX - self.dragOffsetX + 1, currentY - absY - self.dragOffsetY + 1
+    local newX, newY = currentX - absX + 1, currentY - absY + 1
     --Logger.debug("make local coordinates: " .. newX .. ", " .. newY)
     self:_moveTo(newX, newY, false)
 end
@@ -96,8 +96,8 @@ end
 function Draggable:_onDropListener(_, _, currentX, currentY) -- finalX, finalY are global
     if not self.isDragging then return end
     local absX, absY = self:getGlobalCoordinates()
-    local newX, newY = currentX - absX - self.dragOffsetX + 1, currentY - absY - self.dragOffsetY + 1
-    self:_moveTo(newX, newY, false)
+    local newX, newY = currentX - absX + 1, currentY - absY + 1
+    self:_moveTo(newX, newY, true)
     self.isDragging = false
     self:_unregisterDragListeners()
 end
@@ -151,8 +151,8 @@ function Draggable:draw(gpu)
     self.knob:draw(gpu)
 
     gpu.bitblt(returnBuffer, self.x, self.y, self.width, self.height, newBuffer, 1, 1)
-    gpu.freeBuffer()
     gpu.setActiveBuffer(returnBuffer)
+    gpu.freeBuffer(newBuffer)
 
     self:setNeedsRedraw(false) -- The container has redrawn its parts
 end

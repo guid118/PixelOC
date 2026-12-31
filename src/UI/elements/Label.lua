@@ -36,19 +36,20 @@ function Label:draw(gpu)
     gpu.setForeground(self.textColor:get())
     gpu.setBackground(self.color:get())
     gpu.fill(self.x, self.y, self.width, self.height, " ")
-    local textWidth = string.len(self.displayText)
+    local textToDraw = self.displayText
+    local textWidth = string.len(textToDraw)
     local textHeight = 1
 
     -- TODO line wrapping
     if textWidth > self.width then
         textWidth = self.width
-        self.displayText = string.sub(self.displayText, 0, self.width)
+        textToDraw = string.sub(textToDraw, 1, self.width)
     end
 
     local textX = math.max(self.x, utils.round(self.x + (self.width - textWidth) / 2))
     local textY = math.floor(self.y + (self.height - textHeight) / 2)
 
-    gpu.set(textX, textY, self.displayText)
+    gpu.set(textX, textY, textToDraw)
 
     gpu.setForeground(pF)
     gpu.setBackground(pB)

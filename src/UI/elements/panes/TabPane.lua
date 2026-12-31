@@ -36,7 +36,7 @@ function TabPane:initialize(x, y, width, height, color, tabHeight, tabButtonColo
         Logger.warn("TabPane: Tab bar height is zero or negative. Tabs might not render correctly.")
         self.tabBarHeight = 1 -- Ensure minimum 1 pixel
     end
-    self.contentArea = Pane:new(1, self.tabBarHeight, self.contentAreaWidth, self.contentAreaHeight)
+    self.contentArea = Pane:new(1, self.tabBarHeight + 1, self.contentAreaWidth, self.contentAreaHeight, self.color)
     self.contentArea.parent = self
     self.tabSwitchListener = nil
 end

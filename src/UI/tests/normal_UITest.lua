@@ -458,6 +458,9 @@ local function main()
 end
 
 event.listen("interrupted", function()
+    if TextField.hasFocusedField() then
+        return
+    end
     if not shouldQuitProgram then
         print("Interrupt signal (Ctrl+C) received. Signaling quit...")
         shouldQuitProgram = true

@@ -1,7 +1,7 @@
 local component = require("component")
 local gpu = component.gpu  -- fallback if not provided
 
-ColorUtils = {}
+local ColorUtils = {}
 ColorUtils.__index = ColorUtils
 
 -- Shared static state
